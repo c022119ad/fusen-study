@@ -4,7 +4,10 @@ Markdown の教材の本文に、箇所を選んで「付箋」（疑問・修�
 
 ![本文と全員の付箋。選んだ箇所が付箋の色でハイライトされ、右のパネルに節ごとの付箋が並ぶ](docs/images/reader.png)
 
-紹介動画（39秒）: [docs/promo.mp4](docs/promo.mp4)
+紹介動画（39秒）: 
+https://github.com/user-attachments/assets/03ebe886-a30c-44c1-b3c0-418124b3e179
+
+
 
 ## 解決したかったこと
 
