@@ -1,0 +1,16 @@
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+
+# 設定（パスワード類を含む）。控えやコピー（.env.bak など）も含めてコミットしない。見本の .env.example だけは入れる
+.env
+.env.*
+!.env.example
+
+# DBのデータとバックアップ（ユーザ情報を含むので絶対にコミットしない）
+data/
+
+# OS やエディタが作るもの
+.DS_Store
+*.log

@@ -1,0 +1,68 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?.env に POSTGRES_DB を設定してください}
+      POSTGRES_USER: ${POSTGRES_USER:?.env に POSTGRES_USER を設定してください}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env に POSTGRES_PASSWORD を設定してください}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?.env に APP_DB_PASSWORD を設定してください}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?.env に BACKUP_DB_PASSWORD を設定してください}
+    volumes:
+      # 付箋・履歴・ユーザなどはここに残る（コンテナを作り直しても消えない）
+      # Docker が管理する保存領域（ボリューム）に置く。サーバのフォルダを直接使うと
+      # 権限の都合で PostgreSQL が起動できない環境があるため
+      - db-data:/var/lib/postgresql/data
+      # 初回起動時だけ実行される。ロール（DBユーザ）を作る
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?.env に POSTGRES_USER を設定してください} -d ${POSTGRES_DB:?.env に POSTGRES_DB を設定してください}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # マイグレーション（テーブル作成・更新）: docker compose run --rm migrate
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      MIGRATE_DATABASE_URL: postgres://${POSTGRES_USER:?.env に POSTGRES_USER を設定してください}:${POSTGRES_PASSWORD:?.env に POSTGRES_PASSWORD を設定してください}@db:5432/${POSTGRES_DB:?.env に POSTGRES_DB を設定してください}
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["tools"]
+
+  app:
+    build:
+      context: .
+      target: runner
+    environment:
+      DATABASE_URL: postgres://studyapp_app:${APP_DB_PASSWORD:?.env に APP_DB_PASSWORD を設定してください}@db:5432/${POSTGRES_DB:?.env に POSTGRES_DB を設定してください}
+      # ログインは Cloudflare Access。未設定のあいだは誰もログインできない（画面に案内が出る）
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      # 図や実験結果のファイルの大きさの上限（未設定なら 20MB・200MB・500個）
+      MAX_FILE_MB: ${MAX_FILE_MB:-20}
+      MAX_SET_MB: ${MAX_SET_MB:-200}
+      MAX_SET_FILES: ${MAX_SET_FILES:-500}
+    ports:
+      # 左がサーバ側、右がコンテナ側。.env の APP_BIND（待ち受ける IP）と APP_PORT（サーバ側のポート）で決める。
+      # 既定はサーバ自身からだけ開ける 127.0.0.1:3000。Cloudflare の中継役が別のマシンにあるときは、
+      # APP_BIND をこのサーバの IP にする（公開方法は管理者と調整）
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /app/.next/cache
+      - /tmp
+    restart: unless-stopped
+
+volumes:
+  db-data:
+    # 最初に一度だけ docker volume create studyapp-db-data で作る。
+    # external にしておくと docker compose down -v でも消えない（誤削除防止）
+    name: studyapp-db-data
+    external: true

@@ -1,0 +1,286 @@
+@import "tailwindcss";
+
+/*
+  見た目の方針
+  - 紙と研究ノートのインク。ベースは青みのある白と濃い紺鼠
+  - 色を持つのは付箋（疑問・修正・補足）だけ。ほかはほぼ無彩色に抑える
+*/
+@theme {
+  --color-paper: #fbfcfd;
+  --color-sheet: #ffffff;
+  --color-ink: #1e2733;
+  --color-muted: #5b6675;
+  --color-rule: #dce1e8;
+  --color-accent: #2f4fb5;
+  --color-accent-soft: #e6ebf8;
+
+  --color-question: #b98a00;
+  --color-question-bg: #fff3bf;
+  --color-fix: #c23b3b;
+  --color-fix-bg: #fde3e3;
+  --color-note: #2468b0;
+  --color-note-bg: #dcebfb;
+  --color-homework: #2e7d4f;
+  --color-homework-bg: #dff3e6;
+
+  --font-sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "BIZ UDPGothic",
+    "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  line-height: 1.7;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* md本文 */
+.prose-md {
+  font-size: 1rem;
+  line-height: 1.95;
+  max-width: 42rem;
+}
+.prose-md > * + * {
+  margin-top: 1em;
+}
+.prose-md h1 {
+  font-size: 1.75rem;
+  line-height: 1.35;
+  font-weight: 700;
+  margin-top: 0;
+}
+.prose-md h2 {
+  font-size: 1.35rem;
+  line-height: 1.4;
+  font-weight: 700;
+  margin-top: 2.2em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--color-rule);
+}
+.prose-md h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 1.8em;
+}
+.prose-md a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-md ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.prose-md ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.prose-md li + li {
+  margin-top: 0.25em;
+}
+.prose-md code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: #eef1f5;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+.prose-md pre {
+  background: #f1f4f8;
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  padding: 0.9em 1em;
+  overflow-x: auto;
+  line-height: 1.6;
+}
+.prose-md pre code {
+  background: none;
+  padding: 0;
+}
+.prose-md blockquote {
+  border-left: 3px solid var(--color-rule);
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+.prose-md table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.prose-md th,
+.prose-md td {
+  border: 1px solid var(--color-rule);
+  padding: 0.35em 0.7em;
+  text-align: left;
+}
+.prose-md th {
+  background: #f1f4f8;
+}
+.prose-md img {
+  max-width: 100%;
+}
+.prose-md hr {
+  border: 0;
+  border-top: 1px solid var(--color-rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* 数式 */
+.prose-md .katex {
+  font-size: 1.08em;
+}
+.prose-md .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+/* 横にはみ出した長い式は、続きがある側の端を薄くする（math-enhancer.tsx が data-overflow を付ける） */
+.prose-md .katex-display[data-overflow="right"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.prose-md .katex-display[data-overflow="left"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+.prose-md .katex-display[data-overflow="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+.prose-md .katex-error {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
+/* md内のHTML（<details> など） */
+.prose-md details {
+  border: 1px solid var(--color-rule);
+  border-radius: 6px;
+  padding: 0.5em 1em;
+}
+.prose-md summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+/* ページ内リンクで飛んだ先を少し強調する */
+.prose-md :target {
+  scroll-margin-top: 1rem;
+  background: var(--color-accent-soft);
+}
+
+/*
+ * 付箋のハイライト。文章は CSS Custom Highlight API、数式は要素の背景で塗る。
+ * 色は半透明にして、付箋が重なった所は色が混ざって見えるようにする
+ * （1枚だけのときは白地の上で前と同じ色になる値）。
+ * 同じ種類の付箋どうしの重なりは、note-overlap（2枚）・note-overlap2（3枚以上）で濃くする。
+ */
+:root {
+  --hl-question: rgba(255, 218, 60, 0.6);
+  --hl-fix: rgba(248, 165, 165, 0.6);
+  --hl-note: rgba(160, 200, 243, 0.6);
+  --hl-homework: rgba(157, 222, 175, 0.6);
+  --hl-done: rgba(208, 215, 225, 0.6);
+  --hl-draft: rgba(183, 197, 238, 0.6);
+}
+::highlight(note-overlap) {
+  background-color: rgba(70, 50, 0, 0.1);
+}
+::highlight(note-overlap2) {
+  background-color: rgba(70, 50, 0, 0.2);
+}
+::highlight(note-question) {
+  background-color: var(--hl-question);
+}
+::highlight(note-fix) {
+  background-color: var(--hl-fix);
+}
+::highlight(note-note) {
+  background-color: var(--hl-note);
+}
+::highlight(note-homework) {
+  background-color: var(--hl-homework);
+}
+::highlight(note-done) {
+  background-color: var(--hl-done);
+}
+::highlight(note-draft) {
+  background-color: var(--hl-draft);
+}
+::highlight(note-active) {
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* 数式のハイライト（doc-reader が数式の外枠に合わせて後ろに敷く四角） */
+.math-hl {
+  position: absolute;
+  border-radius: 4px;
+}
+.math-hl-question { background-color: var(--hl-question); }
+.math-hl-fix { background-color: var(--hl-fix); }
+.math-hl-note { background-color: var(--hl-note); }
+.math-hl-homework { background-color: var(--hl-homework); }
+.math-hl-done { background-color: var(--hl-done); }
+.math-hl-draft { background-color: var(--hl-draft); }
+.math-hl-active { box-shadow: inset 0 -2px 0 var(--color-accent); }
+
+/* 付箋の引用の中の数式。小さい文字に合わせ、行の高さを崩さない */
+.math-quote .katex {
+  font-size: 1.05em;
+}
+.math-quote .katex-html {
+  white-space: normal;
+}
+
+/* 表示できない画像の代わりの枠（markdown.tsx） */
+.prose-md .md-figure-missing {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border: 1px dashed var(--color-rule);
+  border-radius: 6px;
+  background: var(--color-sheet);
+  padding: 0.75rem 1rem;
+  user-select: none;
+}
+.prose-md .md-figure-missing-label {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.prose-md .md-figure-missing-alt {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.prose-md .md-figure-missing-path {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--color-muted);
+}
+
+/* ツリーの図（markdown.tsx）。資料の幅に縮める。クリックしても何も起きない */
+.prose-md .md-figure {
+  display: inline-block;
+  max-width: 100%;
+}
+.prose-md .md-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: #fff;
+}
